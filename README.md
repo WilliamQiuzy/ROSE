@@ -31,7 +31,7 @@ python -m pip install -c constraints-linux.txt -e '.[benchmarks]'
 python -m pip check
 export CUDA_VISIBLE_DEVICES=0
 export PYTHONPATH="$PWD/third_party:$PWD/.deps/fa3${PYTHONPATH:+:$PYTHONPATH}"
-python -c "import cv2, sam3.model_builder, depth_anything_3.api, rose.qa.pipeline"
+python -c "import cv2, sam3.model_builder, sam3.model.sam3_multiplex_base, depth_anything_3.api, rose.qa.pipeline"
 python tools/prepare_fa3.py --directory .deps/fa3
 rose --help
 ```
