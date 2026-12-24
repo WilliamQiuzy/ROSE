@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "Please cite the ROSE paper when using this software."
+title: "ROSE"
+type: software
+version: "0.1.0rc1"
+authors:
+  - name: "ROSE contributors"
+preferred-citation:
+  type: conference-paper
+  title: "ROSE: Real-Time Open-World Scene Understanding from Monocular Video via Compact Multimodal 4D Scene Graphs"
+  authors:
+    - family-names: Qiu
+      given-names: Ziyue
+    - family-names: Wang
+      given-names: Yong
+    - family-names: Pan
+      given-names: Jin
+  collection-title: "Lecture Notes in Computer Science"
+  conference:
+    name: "European Conference on Computer Vision"
+  volume: 17049
+  start: 521
+  end: 539
+  year: 2026
+  doi: "10.1007/978-3-032-37362-5_28"
