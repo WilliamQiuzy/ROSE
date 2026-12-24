@@ -16,15 +16,15 @@
 </p>
 
 <p align="center">
-  <a href="demos/README.md"><img src="demos/preview.webp" width="800" alt="ROSE turns monocular video into a 4D scene graph, tracks the distance between two objects and answers a motion question in two scenes."></a>
+  <a href="demos/README.md"><img src="demos/preview.webp" width="800" alt="Four motorcycle racers form a six-edge graph. A moving camera follows three fish, a skater and a flamingo."></a>
 </p>
 
 <p align="center">
-  <a href="demos/scene-graph.mp4"><strong>Video to graph</strong></a> · 13 s &nbsp; | &nbsp;
-  <a href="demos/relative-motion.mp4"><strong>Relative motion</strong></a> · 12 s &nbsp; | &nbsp;
-  <a href="demos/motion-qa.mp4"><strong>Motion QA</strong></a> · 14 s
+  <a href="demos/scene-graph.mp4"><strong>Tracking through a turn</strong></a> · 12 s &nbsp; | &nbsp;
+  <a href="demos/relative-motion.mp4"><strong>Relative motion</strong></a> · 9 s &nbsp; | &nbsp;
+  <a href="demos/motion-qa.mp4"><strong>Motion QA</strong></a> · 12 s
   <br>
-  <sub>1080p MP4 · Selected VLM4D examples · <a href="demos/README.md">How the demos were made</a></sub>
+  <sub>1080p MP4 · VLM4D · Real third-person footage · <a href="demos/README.md">How the demos were made</a></sub>
 </p>
 
 ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.

@@ -1,24 +1,26 @@
 # ROSE in motion
 
-Three silent 1080p clips illustrate the same pipeline at different scales. Open the MP4 files locally or use **Download raw file** on GitHub.
+Three real-world, third-person examples with a moving camera. Open the MP4 files locally or use **Download raw file** on GitHub. All three are silent 1080p edits.
 
-| Video | What to watch | VLM4D source |
+| Clip | What to watch | VLM4D source |
 | --- | --- | --- |
-| [Video to graph](scene-graph.mp4) · 13 s | A single RGB frame separates into object masks and metric depth. The camera orbits the point cloud as five tracks and their edges appear. | `synth_175` |
-| [Relative motion](relative-motion.mp4) · 12 s | The gold edge joins the excavator and a dirt mound. Their estimated centroid distance falls from 13.68 m to 8.72 m. The mint trail traces the excavator's earlier positions. | `synth_120` |
-| [Motion QA](motion-qa.mp4) · 14 s | Two robots, one question. The split screen replays both clips with the model's answers. | `synth_175`, `synth_065` |
+| [01 · Tracking through a turn](scene-graph.mp4) · 12 s | Four riders enter the turn. The picture pauses as six edges form, then the view rotates around the graph and returns to the race. | DAVIS · `motorbike-race` |
+| [02 · Relative motion](relative-motion.mp4) · 9 s | Three fish move through the frame. The gold edge and distance trace follow A and C as they draw closer. | DAVIS · `gold-fish` |
+| [03 · Motion QA](motion-qa.mp4) · 12 s | The camera follows a skater, then a flamingo. Watch the building and the rock move across the frame. | YouTube-VOS · `youtube050` and DAVIS · `flamingo` |
 
-## Which way is the robot moving?
+## Which way are they moving?
 
-Both examples use Qwen2.5-VL-32B-Instruct. The video shortens the question and shows the selected answer text because the option order differs between clips.
+Both runs used Qwen2.5-VL-32B-Instruct. The captions shorten the questions and show the selected answer text from two saved examples.
 
-| VLM4D question | Video only | ROSE | Reference |
-| --- | --- | --- | --- |
-| `synthetic/validation_195` | Left | Left | Left |
-| `synthetic/validation_73` | Left | Not moving | Not moving |
+| VLM4D question | Subject | Video only | ROSE | Reference |
+| --- | --- | --- | --- | --- |
+| `real/validation_866` | Skater | Right | Left | Left |
+| `real/validation_280` | Foreground flamingo | Not moving | Right | Right |
 
-## Source and rendering
+## Reading the overlays
 
-The clips use the synthetic split of [VLM4D](https://huggingface.co/datasets/shijiezhou/VLM4D/tree/9562dc8608cf9715f979ed0c6a5409a11b3978ca). The original media remain subject to the source terms and are outside the MIT license for the ROSE code. See the [third-party notices](../THIRD_PARTY_NOTICES.md).
+The rotating view projects four recorded 3D centroids at 1.50 s into the race clip. The two highlighted edges measure 3.40 m and 3.83 m. In the aquarium, A, B and C correspond to tracks 0, 1 and 2. The trace interpolates the 27 recorded A–C distances from 0.625 s through 3.208 s. These distances are model estimates.
 
-We rendered FastSAM-s masks and back-projected Depth Anything 3 metric depth from selected frames. The overlays use saved ROSE tracks, edges and predictions. The distance display interpolates samples from edge `0–3` between 0.33 s and 4.92 s of the source clip. These are model estimates. The camera orbits, pauses and accelerated preview are editing choices. See [benchmarks](../README.md#benchmarks) for evaluation scope and [timing](../README.md#results-and-timing) for throughput measurements.
+The edits use slow motion, frame interpolation and selected tracks. FastSAM masks and optical flow help position the on-screen markers between observations. The tails show recent image motion, with background motion compensation in the aquarium and flamingo shots. The edits leave the stored graph measurements and answers unchanged. See the [benchmarks](../README.md#benchmarks) for the full evaluation.
+
+Footage comes from the [VLM4D real video split](https://huggingface.co/datasets/shijiezhou/VLM4D/tree/9562dc8608cf9715f979ed0c6a5409a11b3978ca). The source media retain their own terms and fall outside the MIT license for the ROSE code. See [third-party notices](../THIRD_PARTY_NOTICES.md).
