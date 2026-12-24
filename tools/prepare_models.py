@@ -58,9 +58,16 @@ def main():
         files += manifest["qa"]
     for item in files:
         target = args.models / item["path"]
-        if not args.verify_only and not target.exists():
-            fetch(target, item)
-        verify(target, item["sha256"])
+        try:
+            if not target.exists():
+                if args.verify_only:
+                    parser.error(
+                        f"Missing {target}. Run prepare_models.py without --verify-only."
+                    )
+                fetch(target, item)
+            verify(target, item["sha256"])
+        except (OSError, ValueError) as exc:
+            parser.error(f"Could not prepare {target}. {exc}")
         print(f"Verified {target}", flush=True)
 
 

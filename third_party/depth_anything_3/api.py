@@ -32,7 +32,6 @@ from PIL import Image
 from depth_anything_3.cfg import create_object, load_config
 from depth_anything_3.registry import MODEL_REGISTRY
 from depth_anything_3.specs import Prediction
-from depth_anything_3.utils.export import export
 from depth_anything_3.utils.geometry import affine_inverse
 from depth_anything_3.utils.io.input_processor import InputProcessor
 from depth_anything_3.utils.io.output_processor import OutputProcessor
@@ -419,6 +418,8 @@ class DepthAnything3(nn.Module, PyTorchModelHubMixin):
     ) -> None:
         """Export results to specified format and directory."""
         start_time = time.time()
+        from depth_anything_3.utils.export import export
+
         export(prediction, export_format, export_dir, **kwargs)
         end_time = time.time()
         logger.info(f"Export Results Done. Time: {end_time - start_time} seconds")

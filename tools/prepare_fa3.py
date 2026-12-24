@@ -40,6 +40,7 @@ def main():
         and torch.__version__.split("+")[0] == "2.8.0"
         and torch.version.cuda == "12.8"
         and torch.compiled_with_cxx11_abi()
+        and torch.cuda.is_available()
         and torch.cuda.get_device_capability() == (9, 0)
     ):
         parser.error(
@@ -61,6 +62,8 @@ def main():
                 verify(src / name, expected)
             src.rename(dest)
     for name, expected in CHECKSUMS.items():
+        if not (dest / name).is_file():
+            parser.error(f"Missing {dest / name}. Install FA3 into a fresh directory.")
         verify(dest / name, expected)
     sys.path.insert(0, str(root))
     import importlib

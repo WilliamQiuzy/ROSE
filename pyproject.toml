@@ -4,13 +4,17 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "rose-4d"
-version = "0.1.0rc1"
+version = "0.1.0rc2"
 description = "Monocular 4D scene graphs and spatial question answering"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 dynamic = ["dependencies"]
+
+[project.optional-dependencies]
+benchmarks = ["pyarrow==17.0.0"]
+export = ["plyfile", "pycolmap", "trimesh", "moviepy==1.0.3"]
 
 [project.scripts]
 rose = "rose.cli:main"

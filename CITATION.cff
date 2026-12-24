@@ -2,7 +2,7 @@ cff-version: 1.2.0
 message: "Please cite the ROSE paper when using this software."
 title: "ROSE"
 type: software
-version: "0.1.0rc1"
+version: "0.1.0rc2"
 authors:
   - name: "ROSE contributors"
 preferred-citation:

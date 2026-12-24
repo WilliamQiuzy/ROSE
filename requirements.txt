@@ -9,13 +9,9 @@ safetensors
 addict
 omegaconf==2.3.0
 pillow_heif
-plyfile
-pycolmap
 evo
-trimesh
 e3nn
 scipy
-moviepy==1.0.3
 ftfy==6.1.1
 regex
 iopath>=0.1.10
@@ -30,3 +26,4 @@ pillow
 imageio
 psutil
 matplotlib
+scikit-image==0.25.2

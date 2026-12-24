@@ -2,7 +2,7 @@
 
 **Real-Time Open-World Scene Understanding from Monocular Video via Compact Multimodal 4D Scene Graphs**
 
-[Paper · ECCV 2026](https://doi.org/10.1007/978-3-032-37362-5_28) · [Setup](#setup) · [Scene graphs](#scene-graphs) · [Video questions](#video-questions) · [Image questions](#image-questions) · [Licenses](THIRD_PARTY_NOTICES.md)
+[Paper · ECCV 2026](https://doi.org/10.1007/978-3-032-37362-5_28) · [Setup](#setup) · [Benchmarks](#benchmarks) · [Scene graphs](#scene-graphs) · [Video questions](#video-questions) · [Image questions](#image-questions) · [Licenses](THIRD_PARTY_NOTICES.md)
 
 ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
 
@@ -10,20 +10,33 @@ This repository contains a training-free implementation of the paper and its que
 
 ## Setup
 
-The target system is Linux x86-64 with one visible NVIDIA H200, Python 3.12, PyTorch 2.8.0 with CUDA 12.8 and a compatible NVIDIA driver. The attention extension requires the C++11 ABI. Install from the source checkout so the bundled perception modules and their assets are available.
+Full inference targets Linux x86-64, one visible NVIDIA H200, Python 3.12 with `venv` and a driver compatible with CUDA 12.8. The runtime uses PyTorch 2.8.0 with the C++11 ABI and a Hopper build of FlashAttention 3. The full checkpoint set alone occupies 79.6 GB. Allow at least 110 GB of free disk space for installation, plus space for graphs, crops and other outputs. CPU machines can [prepare datasets and score predictions](#benchmarks).
+
+Obtain read access to this repository and [SAM 3.1](https://huggingface.co/facebook/sam3.1). Review the [third-party terms](THIRD_PARTY_NOTICES.md) and the dataset terms before downloading. On a minimal Debian or Ubuntu host, install the compiler and OpenCV runtime libraries as root. If using a distribution build of Python, install its matching development headers and `venv` package as well.
 
 ```bash
+apt-get update
+apt-get install -y --no-install-recommends ca-certificates git build-essential libgl1 libglib2.0-0 libgomp1
+```
+
+Use an authenticated Git client while the repository is private. Run all subsequent commands from the checkout root. The bundled perception modules and their assets require the source checkout.
+
+```bash
+git clone https://github.com/WilliamQiuzy/ROSE.git
+cd ROSE
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu128
-python -m pip install -e .
+python -m pip install -c constraints-linux.txt -e '.[benchmarks]'
+python -m pip check
 export CUDA_VISIBLE_DEVICES=0
-python tools/prepare_fa3.py --directory .deps/fa3
 export PYTHONPATH="$PWD/third_party:$PWD/.deps/fa3${PYTHONPATH:+:$PYTHONPATH}"
+python -c "import cv2, sam3.model_builder, depth_anything_3.api, rose.qa.pipeline"
+python tools/prepare_fa3.py --directory .deps/fa3
 rose --help
 ```
 
-Review the [third-party terms](THIRD_PARTY_NOTICES.md) and obtain access to [SAM 3.1](https://huggingface.co/facebook/sam3.1). Authenticate with the Hugging Face CLI in the same environment. The model download is large. The graph command needs only the perception checkpoints. For question answering, run the full installation below.
+Repeat the activation and both exports when starting a new shell. The attention installer verifies the extension files and exercises three FP8 head widths. Authenticate with a Hugging Face account approved for SAM 3.1, then download and verify the checkpoints.
 
 ```bash
 hf auth login
@@ -31,7 +44,7 @@ python tools/prepare_models.py
 python tools/prepare_models.py --verify-only
 ```
 
-Add `--graph-only` to both model commands to omit Grounding DINO and Qwen. [The manifest](tools/checkpoints.json) lists each file, source and SHA-256 digest. Checkpoints remain in `models/`. Repeat the environment activation and exports in new shells.
+Add `--graph-only` to both model commands to omit Grounding DINO and Qwen. [The manifest](tools/checkpoints.json) lists each file, source and SHA-256 digest. Checkpoints remain in `models/`. The optional `export` extra installs reconstruction exporters for direct use of the bundled Depth Anything API.
 
 ## Scene graphs
 
@@ -97,6 +110,55 @@ rose static --questions images.json --media media --out outputs/images
 
 The command builds image graphs automatically. To reuse a previous run, pass `--report outputs/scene/report.json` and include the corresponding `clip` index in each question. For the two-item scene manifest above, `room.jpg` has index 1. The pipeline checks that the image path matches the graph. The spatial reader uses two detector views and converts pixel predictions to normalized image coordinates with the origin at the upper left.
 
+## Benchmarks
+
+The full installation above includes the benchmark dependencies. For dataset preparation and scoring alone, use a separate Python 3.12 environment in the checkout and install the following packages. These steps need no GPU or model weights.
+
+```bash
+python3.12 -m venv .venv-data
+source .venv-data/bin/activate
+python -m pip install numpy==1.26.4 pyarrow==17.0.0 huggingface_hub==0.36.2 pillow==13.0.0
+```
+
+Download the pinned [VLM4D](https://huggingface.co/datasets/shijiezhou/VLM4D/tree/9562dc8608cf9715f979ed0c6a5409a11b3978ca) and [RoboSpatial-Home](https://huggingface.co/datasets/chanhee-luke/RoboSpatial-Home/tree/733e282c5313886106f96251c95b1b5dfc1654b8) releases. Later RoboSpatial revisions changed some questions and labels. The preparer checks the source files and video digests. Add `--local-only` to reuse complete downloads offline.
+
+```bash
+python tools/benchmark.py prepare vlm4d
+python tools/benchmark.py prepare robospatial
+```
+
+Each directory under `data/` contains `clips.json` for graph construction, `questions.json` for inference and `example.json` for the first clip or image. The two question files omit answers and scoring masks. VLM4D has 1,816 questions over 1,000 video paths. RoboSpatial has 350 questions over 42 byte-distinct images. The original directory names and clip order determine video routing and batching.
+
+### First run
+
+On the H200, activate the full environment and repeat the two exports from [Setup](#setup). Start with one real video and one image. These examples exercise the same readers as the complete runs and cannot be scored as full benchmarks.
+
+```bash
+rose video --questions data/vlm4d/example.json --media data/vlm4d --out outputs/example-video
+rose static --questions data/robospatial/example.json --media data/robospatial --out outputs/example-image
+```
+
+### Full evaluation
+
+Use new output directories. Each command builds its own graphs. Only the scorer reads the reference answers or masks. It rejects missing, duplicate and unexpected IDs. Keep the generated `queries.json` beside the predictions so the scorer also checks the exact input manifest. The optional `--details` file records each prediction, group and correctness flag.
+
+```bash
+rose video --questions data/vlm4d/questions.json --media data/vlm4d --out outputs/vlm4d
+python tools/benchmark.py score vlm4d --predictions outputs/vlm4d/predictions.json --details outputs/vlm4d/grades.json
+
+rose static --questions data/robospatial/questions.json --media data/robospatial --out outputs/robospatial
+python tools/benchmark.py score robospatial --predictions outputs/robospatial/predictions.json --details outputs/robospatial/grades.json
+```
+
+VLM4D accepts all option letters matching a repeated answer. RoboSpatial scores the yes/no prefix or checks whether either of the first two normalized points lands inside the reference mask. Overall accuracy counts questions equally.
+
+| Dataset | Development reference | By group |
+| --- | ---: | --- |
+| VLM4D | 1,310/1,816 (72.14%) | Third-person 627/922, first-person 297/449, synthetic direction 346/400, synthetic false positives 40/45 |
+| RoboSpatial-Home | 264/350 (75.43%) | Configuration 106/123, compatibility 76/105, context 82/122 |
+
+These figures come from rescoring saved Qwen2.5-VL-32B development outputs with the pinned data. Both benchmarks informed the routing rules. Context answers include geometric point projection. The figures describe those development runs only. A fresh end-to-end run of this release still needs validation. Report the Git commit, GPU, `timing.json` and newly measured scores with any reproduction.
+
 ## Results and timing
 
 Both question commands write `predictions.json` with IDs, routes and answers, plus `timing.json` with wall time. The static output uses yes/no text or a string containing up to two normalized point pairs. Keep output directories private if the media, crops or questions are sensitive.
@@ -111,7 +173,7 @@ The graph sampler targets 10 frames per second of source video. Throughput depen
 | [vision](src/rose/vision) | FastSAM, SAM 3.1, depth inference and CUDA graph capture |
 | [reasoning](src/rose/reasoning) | Spatial and temporal representations |
 | [qa](src/rose/qa) | Grounding, motion measurements, visual tokens and answer decoding |
-| [tools](tools) | Checkpoint and attention extension setup |
+| [tools](tools) | Checkpoint setup, attention extension installation and benchmark evaluation |
 | [third_party](third_party) | Inference dependencies with their upstream licenses |
 
 ## Citation and licensing
