@@ -1,8 +1,31 @@
-# ROSE
+<h1 align="center">ROSE</h1>
 
-**Real-Time Open-World Scene Understanding from Monocular Video via Compact Multimodal 4D Scene Graphs**
+<p align="center">
+  <strong>Real-Time Open-World Scene Understanding from Monocular Video<br>
+  via Compact Multimodal 4D Scene Graphs</strong>
+</p>
 
-[Paper · ECCV 2026](https://doi.org/10.1007/978-3-032-37362-5_28) · [Setup](#setup) · [Benchmarks](#benchmarks) · [Scene graphs](#scene-graphs) · [Video questions](#video-questions) · [Image questions](#image-questions) · [Licenses](THIRD_PARTY_NOTICES.md)
+<p align="center">
+  <a href="https://doi.org/10.1007/978-3-032-37362-5_28">Paper · ECCV 2026</a> ·
+  <a href="#setup">Setup</a> ·
+  <a href="#scene-graphs">Scene graphs</a> ·
+  <a href="#video-questions">Video QA</a> ·
+  <a href="#image-questions">Image QA</a> ·
+  <a href="#benchmarks">Benchmarks</a> ·
+  <a href="THIRD_PARTY_NOTICES.md">Licenses</a>
+</p>
+
+<p align="center">
+  <a href="demos/README.md"><img src="demos/preview.webp" width="800" alt="ROSE turns monocular video into a 4D scene graph, tracks the distance between two objects and answers a motion question in two scenes."></a>
+</p>
+
+<p align="center">
+  <a href="demos/scene-graph.mp4"><strong>Video to graph</strong></a> · 13 s &nbsp; | &nbsp;
+  <a href="demos/relative-motion.mp4"><strong>Relative motion</strong></a> · 12 s &nbsp; | &nbsp;
+  <a href="demos/motion-qa.mp4"><strong>Motion QA</strong></a> · 14 s
+  <br>
+  <sub>1080p MP4 · Selected VLM4D examples · <a href="demos/README.md">How the demos were made</a></sub>
+</p>
 
 ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
 
@@ -173,6 +196,7 @@ The graph sampler targets 10 frames per second of source video. Throughput depen
 | [vision](src/rose/vision) | FastSAM, SAM 3.1, depth inference and CUDA graph capture |
 | [reasoning](src/rose/reasoning) | Spatial and temporal representations |
 | [qa](src/rose/qa) | Grounding, motion measurements, visual tokens and answer decoding |
+| [demos](demos/README.md) | Short videos, source clip IDs and example predictions |
 | [tools](tools) | Checkpoint setup, attention extension installation and benchmark evaluation |
 | [third_party](third_party) | Inference dependencies with their upstream licenses |
 
