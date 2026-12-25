@@ -7,6 +7,7 @@
 
 <p align="center">
   <a href="https://doi.org/10.1007/978-3-032-37362-5_28">Paper · ECCV 2026</a> ·
+  <a href="#demos">Demos</a> ·
   <a href="#setup">Setup</a> ·
   <a href="#scene-graphs">Scene graphs</a> ·
   <a href="#video-questions">Video QA</a> ·
@@ -14,6 +15,18 @@
   <a href="#benchmarks">Benchmarks</a> ·
   <a href="THIRD_PARTY_NOTICES.md">Licenses</a>
 </p>
+
+<p align="center">
+  <a href="demos/architecture.mp4"><img src="demos/architecture.webp" width="800" alt="A kitchen video becomes object masks and metric depth. The camera orbits the reconstructed point cloud as five graph nodes and their edges appear."></a>
+  <br>
+  <a href="demos/architecture.mp4"><strong>From video to a 4D scene graph</strong></a> · 13.5 s · 1080p MP4
+</p>
+
+ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
+
+This repository contains a training-free implementation of the paper and its question-answering extensions. The extensions include query-dependent object matching, camera-motion checks and spatial grounding for single images.
+
+## Demos
 
 <p align="center">
   <a href="demos/README.md"><img src="demos/preview.webp" width="800" alt="Four motorcycle racers form a six-edge graph. A moving camera follows three fish, a skater and a flamingo."></a>
@@ -26,10 +39,6 @@
   <br>
   <sub>1080p MP4 · VLM4D · Real third-person footage · <a href="demos/README.md">How the demos were made</a></sub>
 </p>
-
-ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
-
-This repository contains a training-free implementation of the paper and its question-answering extensions. The extensions include query-dependent object matching, camera-motion checks and spatial grounding for single images.
 
 ## Setup
 
