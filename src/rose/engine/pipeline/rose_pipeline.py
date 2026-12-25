@@ -187,7 +187,7 @@ class ROSEPipeline:
         self._frame_timestamps: dict[int, float] = {}  # frame_idx → timestamp_s
         self._latest_frame_idx: int | None = None
 
-    def compute_candidates(self, frame: FastFrameInput):
+    def compute_candidates(self, frame: FastFrameInput, *, depth_misses=None):
         """PURE per-frame work (Step 4): backproject each mask → 3D + STEP tokens.
 
         Does NOT mutate any shared pipeline state (_tracks / _local_to_global /
@@ -205,7 +205,11 @@ class ROSEPipeline:
         if depth_conf_t is not None:
             depth_ok &= depth_conf_t >= self.config.depth_filter.conf_thresh
         candidates = self._build_candidates(
-            frame, T_cw_t, K_inv, frame_ctx={"depth_ok": depth_ok}
+            frame,
+            T_cw_t,
+            K_inv,
+            frame_ctx={"depth_ok": depth_ok},
+            depth_misses=depth_misses,
         )
         return T_cw_t, candidates
 
@@ -279,6 +283,7 @@ class ROSEPipeline:
         T_cw_t: np.ndarray,
         K_inv: np.ndarray,
         frame_ctx: dict | None = None,
+        depth_misses=None,
     ) -> list[_Candidate]:
         out: list[_Candidate] = []
         for det in frame.detections:
@@ -309,6 +314,8 @@ class ROSEPipeline:
                 bounds=bounds,
             )
             if points_world.shape[0] < self.config.depth_filter.min_points:
+                if depth_misses is not None and bounds is not None:
+                    depth_misses.append((det, bounds))
                 continue
 
             shape = build_shape_token(points_world)

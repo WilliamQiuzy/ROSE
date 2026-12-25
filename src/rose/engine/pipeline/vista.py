@@ -8,6 +8,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from .image_tracks import ImageTracks, serialize, usable_misses
 from .rose_pipeline import (
     FastFrameInput,
     FastLocalDetection,
@@ -161,6 +162,15 @@ class VistaGraph(ROSEPipeline):
     use_patch_tokens = False  # VISTA sends a single padded native image per track.
     windowed_lifting = True
 
+    def reset(self):
+        super().reset()
+        self._images = ImageTracks()
+
+    def _merge_track_states(self, keep_gid, drop_gid):
+        super()._merge_track_states(keep_gid, drop_gid)
+        if keep_gid != drop_gid:
+            self._images.merged[drop_gid] = keep_gid
+
     def lift(self, frames, masks, depths, times, *, mask_frames=()):
         self.reset()
         # The winning observation retains its STEP
@@ -179,6 +189,7 @@ class VistaGraph(ROSEPipeline):
             raise ValueError("The paper profile requires metric depth")
         # DA3Wrapper already normalizes T_wc. Also support replay of raw poses.
         origin = np.linalg.inv(depths[0].T_wc)
+        collect = n > 1 and self.config.fusion.max_image_tracks > 0
 
         def project(i):
             d = depths[i]
@@ -198,7 +209,10 @@ class VistaGraph(ROSEPipeline):
                 self.metric,
                 float(times[i]),
             )
-            return frame, self.compute_candidates(frame)
+            rejected = [] if collect else None
+            result = self.compute_candidates(frame, depth_misses=rejected)
+            misses = list(usable_misses(rejected, self.config)) if rejected else []
+            return frame, result, misses
 
         workers = (
             self.config.sam3.parallel_lift_workers
@@ -206,11 +220,37 @@ class VistaGraph(ROSEPipeline):
             else 1
         )
         with ThreadPoolExecutor(max_workers=max(1, min(workers, n))) as pool:
-            for frame, candidates in pool.map(project, range(n)):
+            for frame, candidates, misses in pool.map(project, range(n)):
                 if frame.frame_idx in mask_frames:
                     for c in candidates[1]:
                         self._anchor_masks[frame.frame_idx, id(c.step)] = c.mask
                 self.process_frame(frame, precomputed=candidates)
+                if collect:
+                    self._images.observe(
+                        frame.frame_idx, misses, candidates[1], self._local_to_global
+                    )
+
+    def _image_tracks(self, tracks, frames, directory, keyframes):
+        histories = self._images.select(self, tracks, keyframes)
+        for index, node, anchor, span in histories:
+            path = f"crops/image_{index:04d}.jpg"
+            crop = _crop(frames[anchor.frame], anchor.box, self.config.vlm)
+            if not cv2.imwrite(
+                str(directory / path), cv2.cvtColor(crop, cv2.COLOR_RGB2BGR)
+            ):
+                raise OSError(f"Cannot save image anchor {path}")
+            yield {
+                "image_id": index,
+                "object_id": node,
+                "visual_anchor": {
+                    "path": path,
+                    "frame": anchor.frame,
+                    "score": anchor.score,
+                },
+                "samples": list(
+                    serialize(span, frames, self._frame_timestamps, keyframes)
+                ),
+            }
 
     def _anchors(self, frames, keyframes):
         anchors = {}
@@ -366,12 +406,14 @@ class VistaGraph(ROSEPipeline):
                     raise OSError(f"Cannot save aligned mask {mask_path}")
                 track["visual_anchor"]["mask_path"] = str(mask_path)
         edges = pairwise_edges(tracks)
+        images = list(self._image_tracks(tracks, frames, directory, keyframes))
         return {
             "metadata": {
                 "schema": "ROSE-VISTA/1",
                 "num_frames": len(frames),
                 "num_tracks": len(tracks),
                 "num_edges": len(edges),
+                "num_image_tracks": len(images),
                 "units": "m" if self.metric else "relative",
                 "time_units": "s",
                 "coordinate_system": "Camera 0, +X right, +Y down, +Z forward",
@@ -379,4 +421,5 @@ class VistaGraph(ROSEPipeline):
             },
             "tracks": tracks,
             "edges": edges,
+            "image_tracks": images,
         }

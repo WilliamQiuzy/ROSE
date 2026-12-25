@@ -128,6 +128,9 @@ class FusionConfig:
     seq_relink_crop_sim: float = 0.88
     min_track_observations: int = 3
     max_track_extent: float = 15.0
+    # Extra image-plane histories never compete for a metric track slot.
+    max_image_tracks: int = 8
+    min_image_mask_fraction: float = 0.004
 
 
 @dataclass

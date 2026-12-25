@@ -329,6 +329,8 @@ class VistaRunner:
                 json.dump(graph, file, allow_nan=False, separators=(",", ":"))
         stats.update(
             tracks=len(graph["tracks"]),
+            image_tracks=len(graph["image_tracks"]),
+            image_only=sum(t["object_id"] is None for t in graph["image_tracks"]),
             edges=len(graph["edges"]),
             observations=sum(len(t["F_k"]) for t in graph["tracks"]),
             graph=str(dest / "graph.json"),

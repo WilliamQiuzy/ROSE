@@ -17,12 +17,12 @@
 </p>
 
 <p align="center">
-  <a href="demos/architecture.mp4"><img src="demos/architecture.webp" width="800" alt="A kitchen video becomes object masks and metric depth. The camera orbits the reconstructed point cloud as five graph nodes and their edges appear."></a>
+  <a href="demos/architecture.mp4"><img src="demos/architecture.webp" width="800" alt="A kitchen video becomes a 3D scene graph. An amber 2D box follows the person walking behind the dog."></a>
   <br>
   <a href="demos/architecture.mp4"><strong>From video to a 4D scene graph</strong></a> · 13.5 s · 1080p MP4
 </p>
 
-ROSE builds a scene graph from RGB frames. Each object has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances while both objects are visible. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
+ROSE builds a scene graph from RGB frames. Each 3D node has an appearance crop, a metric extent and a time series of 3D centroids. Edges record relative directions and distances when both objects have depth support. A separate 2D track can preserve a visible object through gaps in depth. You can inspect the graph directly or use it to answer spatial questions with Qwen2.5-VL-32B-Instruct.
 
 This repository contains a training-free implementation of the paper and its question-answering extensions. The extensions include query-dependent object matching, camera-motion checks and spatial grounding for single images.
 
@@ -98,8 +98,18 @@ Use a new output directory for each run. `report.json` lists per-clip paths and 
 | `tracks[].visual_anchor` | Crop path relative to the graph, representative frame and score |
 | `tracks[].F_k` | Observed centroid `c` in metres at time `t` in seconds |
 | `edges[].samples` | Rows of `[t, ux, uy, uz, distance]` from source to target |
+| `image_tracks[].samples` | Sampled frame, time, normalized `xyxy` box, source and tracker score when available |
+| `image_tracks[].object_id` | Reference to a retained 3D node, or `null` for an image-only history |
 
 Coordinates use the first camera frame with X right, Y down and Z forward. An edge contains only simultaneous observations. Coincident centroids have zero distance and a null direction. A missing observation carries no motion estimate.
+
+### When depth drops out
+
+The optional `image_tracks` field stores 2D histories for masks that fall below the minimum number of usable depth points. Each history has its own `image_id` and `visual_anchor`. A history can overlap a 3D track in time. Use `object_id` to join them and `F_k` for metric measurements. Image-only histories never generate metric edges or enter the QA reader's 3D motion calculations.
+
+The extension requires continuous mask support between at least two tracker frames. Boxes use the original image axes, with an exclusive right and bottom boundary. The `source` field distinguishes direct `tracker` observations from `flow`, local `appearance` matches and `interpolated` boxes. Only direct observations carry a score. No box is extrapolated beyond the last tracker frame. A track may represent part of an object or background. The tracker assigns no semantic class.
+
+The default limit is eight auxiliary histories per clip. Set `config.fusion.max_image_tracks = 0` before constructing the runner to disable collection. The per-clip report lists `image_tracks` and the unlinked subset `image_only` separately from the metric counts. Earlier graphs may omit the extension.
 
 ## Video questions
 
