@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  Ziyue Qiu &nbsp;·&nbsp; Yong Wang &nbsp;·&nbsp; Jin Pan
+</p>
+
+<p align="center">
   <a href="https://doi.org/10.1007/978-3-032-37362-5_28">Paper · ECCV 2026</a> ·
   <a href="#demos">Demos</a> ·
   <a href="#setup">Setup</a> ·
